@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0f0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meridian">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Meridian — Tech &amp; biotech monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,520;0,9..144,640;1,9..144,520&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0f0c;
+    --bg-2: #161814;
+    --ink: #f4efe4;
+    --muted: #9a9486;
+    --faint: #6a655b;
+    --line: rgba(244, 239, 228, 0.12);
+    --tech: #f0a35e;
+    --bio: #6fd9b5;
+    --up: #c6e58a;
+    --down: #ef8d7c;
+    --serif: "Fraunces", "Iowan Old Style", Palatino, Georgia, serif;
+    --sans: "Outfit", "Avenir Next", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", "SF Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 480px at -8% -10%, rgba(240, 163, 94, 0.14), transparent 55%),
+      radial-gradient(800px 520px at 110% -5%, rgba(111, 217, 181, 0.1), transparent 50%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+  ::selection { background: rgba(240, 163, 94, 0.35); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, .row:focus-visible {
+    outline: 2px solid var(--tech);
+    outline-offset: 3px;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 28px 22px 72px; }
+  header.top {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-end;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dateline {
+    margin: 0 0 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 520;
+    font-size: clamp(3rem, 6vw, 4.6rem);
+    line-height: 0.86;
+    letter-spacing: -0.035em;
+  }
+  .lede {
+    max-width: 46rem;
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 1.02rem;
+    line-height: 1.45;
+  }
+  .actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; min-width: 220px; }
+  .status {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .actions-row { display: flex; gap: 8px; align-items: center; }
+  button.refresh {
+    background: var(--ink);
+    color: #16140f;
+    border: 0;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  button.refresh:disabled { opacity: 0.45; cursor: progress; }
+  button.texty {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .progress {
+    margin-top: 14px;
+    height: 2px;
+    background: rgba(244, 239, 228, 0.08);
+  }
+  .progress > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--tech), var(--bio));
+  }
+  .banner {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid rgba(239, 141, 124, 0.45);
+    color: var(--down);
+    font-size: 14px;
+  }
+  .lenses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 16px 0 6px;
+  }
+  .lenses p { margin: 0 8px 0 0; color: var(--faint); font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+  .lenses button {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .lenses button[aria-pressed="true"] {
+    color: #16140f;
+    background: var(--ink);
+    border-color: var(--ink);
+  }
+  .group-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 440px;
+    margin-top: 18px;
+  }
+  .group-toggle button {
+    border: 1px solid var(--line);
+    background: transparent;
+    text-align: left;
+    padding: 10px 14px 12px;
+    border-radius: 2px;
+  }
+  .group-toggle .gt-kicker {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .group-toggle .gt-name {
+    display: block;
+    margin-top: 2px;
+    font-family: var(--serif);
+    font-size: 1.55rem;
+    letter-spacing: -0.03em;
+  }
+  .group-toggle button[data-group="pharma"][aria-pressed="true"] {
+    border-color: var(--bio);
+    background: rgba(111, 217, 181, 0.1);
+  }
+  .group-toggle button[data-group="pharma"][aria-pressed="true"] .gt-kicker { color: var(--bio); }
+  .group-toggle button[data-group="ai"][aria-pressed="true"] {
+    border-color: var(--tech);
+    background: rgba(240, 163, 94, 0.12);
+  }
+  .group-toggle button[data-group="ai"][aria-pressed="true"] .gt-kicker { color: var(--tech); }
+  .boards {
+    display: block;
+    margin-top: 14px;
+  }
+  .board {
+    background: rgba(22, 24, 20, 0.78);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--accent, var(--line));
+    padding: 16px 16px 8px;
+    min-width: 0;
+  }
+  .board[data-u="ai"] { --accent: var(--tech); }
+  .board[data-u="pharma"] { --accent: var(--bio); }
+  .board-h { display: flex; justify-content: space-between; gap: 12px; align-items: flex-end; margin-bottom: 6px; }
+  .kicker {
+    margin: 0;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .board h2 {
+    margin: 4px 0 0;
+    font-family: var(--serif);
+    font-weight: 520;
+    font-size: 1.8rem;
+    letter-spacing: -0.03em;
+  }
+  .board-note { margin: 0; color: var(--faint); font-size: 12px; text-align: right; max-width: 14rem; line-height: 1.35; }
+  .entry + .entry { border-top: 1px solid var(--line); }
+  .row {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    padding: 12px 0 10px;
+    border-radius: 2px;
+  }
+  .row:hover { background: rgba(244, 239, 228, 0.025); }
+  .row-main {
+    display: grid;
+    grid-template-columns: 2.1rem minmax(0, 1fr) auto 88px 58px;
+    gap: 10px;
+    align-items: center;
+  }
+  .rank {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .entry.lead .rank { color: var(--accent); }
+  .who { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .ticker { font-family: var(--mono); font-weight: 500; letter-spacing: 0.04em; flex: none; }
+  .name {
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .sub { display: block; margin-top: 2px; color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quote { text-align: right; }
+  .px { display: block; font-family: var(--serif); font-size: 1.15rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .chg, .cap { display: block; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chg.up { color: var(--up); }
+  .chg.down { color: var(--down); }
+  .cap { color: var(--faint); margin-top: 2px; }
+  .spark { height: 36px; }
+  .sparkline { width: 100%; height: 36px; display: block; }
+  .spark-line { fill: none; stroke-width: 1.6; }
+  .spark-line.up { stroke: var(--up); }
+  .spark-line.down { stroke: var(--down); }
+  .spark-fill.up { fill: var(--up); opacity: 0.16; }
+  .spark-fill.down { fill: var(--down); opacity: 0.14; }
+  .score { text-align: right; }
+  .score-n {
+    display: block;
+    font-family: var(--serif);
+    font-weight: 520;
+    font-size: 1.7rem;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-l, .score-s {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .score-s { letter-spacing: 0.04em; text-transform: none; font-family: var(--mono); }
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .pillar-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .track { margin-top: 4px; height: 3px; background: rgba(244, 239, 228, 0.08); }
+  .track > i { display: block; height: 100%; background: var(--accent); }
+  .blurb { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .detail { padding: 2px 0 14px 2.1rem; }
+  .detail[hidden] { display: none; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+  .detail h4 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    justify-content: space-between;
+  }
+  .metric { margin-bottom: 8px; }
+  .metric-top, .metric-sub { display: flex; justify-content: space-between; gap: 8px; }
+  .metric-top { font-size: 13px; }
+  .metric-top b { font-weight: 500; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 12px; }
+  .metric-sub { color: var(--faint); font-size: 11px; margin-top: 3px; }
+  .outside, .misses { margin: 8px 0 12px; color: var(--faint); font-size: 12px; line-height: 1.45; }
+  .outside b { color: var(--muted); font-weight: 500; }
+  .mono { font-family: var(--mono); }
+  .method { margin-top: 28px; }
+  .method h2 {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-weight: 520;
+    font-size: 1.8rem;
+    letter-spacing: -0.03em;
+  }
+  .method > p { margin: 0 0 14px; color: var(--muted); max-width: 46rem; line-height: 1.45; }
+  .method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .method article {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .method .idx { font-family: var(--mono); font-size: 11px; color: var(--faint); letter-spacing: 0.12em; }
+  .method h3 { margin: 4px 0; font-size: 1rem; font-weight: 560; }
+  .method article p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .universes { margin-top: 22px; display: grid; gap: 8px; }
+  .universes p { margin: 0; color: var(--faint); font-size: 12px; line-height: 1.5; }
+  .foot {
+    margin-top: 22px;
+    color: var(--faint);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .ghost .bar {
+    height: 52px;
+    margin: 10px 0;
+    background: linear-gradient(90deg, rgba(244,239,228,0.04), rgba(244,239,228,0.09), rgba(244,239,228,0.04));
+    background-size: 200% 100%;
+    animation: sheen 1.4s ease-in-out infinite;
+  }
+  @keyframes sheen { 50% { background-position: 100% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ghost .bar { animation: none; }
+  }
+  @media (max-width: 1100px) {
+    .boards, .method-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .wrap { padding: 18px 14px 56px; }
+    header.top { flex-direction: column; align-items: flex-start; }
+    .actions { align-items: flex-start; min-width: 0; }
+    .status { text-align: left; }
+    .row-main {
+      grid-template-columns: 1.8rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        "rank id score"
+        "rank quote spark";
+    }
+    .rank { grid-area: rank; }
+    .id { grid-area: id; }
+    .quote { grid-area: quote; text-align: left; }
+    .spark { grid-area: spark; width: 88px; }
+    .score { grid-area: score; }
+    .pillars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .detail { padding-left: 0; }
+    .detail-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div>
+        <p class="dateline" id="dateline">Market monitor</p>
+        <h1>Meridian</h1>
+        <p class="lede">Your pharma names and your AI tech names, ranked inside their own group on momentum, trend, growth, quality, valuation, and Wall Street conviction.</p>
+      </div>
+      <div class="actions">
+        <p class="status" id="status">Loading the universe…</p>
+        <div class="actions-row">
+          <button class="texty" id="method-jump" type="button">How scoring works</button>
+          <button class="refresh" id="refresh" type="button">Refresh</button>
+        </div>
+      </div>
+    </header>
+    <div class="progress" id="progress" hidden><span id="progress-bar"></span></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="group-toggle" id="group-toggle">
+      <button type="button" data-group="pharma" aria-pressed="true">
+        <span class="gt-kicker">Group</span>
+        <span class="gt-name">Pharma</span>
+      </button>
+      <button type="button" data-group="ai" aria-pressed="false">
+        <span class="gt-kicker">Group</span>
+        <span class="gt-name">AI Tech</span>
+      </button>
+    </div>
+    <div class="lenses" id="lenses">
+      <p>Rank by</p>
+    </div>
+    <div class="boards" id="boards"></div>
+    <section class="method" id="method">
+      <h2>Six indicators</h2>
+      <p>Each score is a percentile inside the group you have open. 80 means stronger than about 80% of that group. The composite is a weighted average. If a pillar is missing, its weight is spread across the pillars that are present. A name needs four measured pillars before it can lead the composite list. Beta and volume are shown in the detail and are not part of the score.</p>
+      <div class="method-grid">
+        <article><div class="idx">01 · 24%</div><h3>Momentum</h3><p>Price return over one, three, six, and twelve months.</p></article>
+        <article><div class="idx">02 · 14%</div><h3>Trend</h3><p>Distance above the 50-day and 200-day averages, and position inside the 52-week range. Being more than 25% above the 50-day does not add further score.</p></article>
+        <article><div class="idx">03 · 18%</div><h3>Growth</h3><p>Trailing revenue growth, trailing earnings growth, and expected earnings growth for next year.</p></article>
+        <article><div class="idx">04 · 16%</div><h3>Quality</h3><p>Gross margin, operating margin, profit margin, and return on equity. Return on equity above 80% is treated as a tie.</p></article>
+        <article><div class="idx">05 · 16%</div><h3>Valuation</h3><p>Forward P/E, PEG, and price-to-sales, where lower is stronger. Negative or missing earnings do not rank as cheap.</p></article>
+        <article><div class="idx">06 · 12%</div><h3>Street</h3><p>Analyst rating and upside to the mean price target. Coverage below three analysts is left out of the score.</p></article>
+      </div>
+      <div class="universes" id="universes"></div>
+      <p class="foot" id="foot">Quotes come from Nasdaq and can be delayed. This is a peer ranking inside a fixed list of liquid names, not a forecast and not a recommendation to buy or sell.</p>
+    </section>
+  </div>
+<script>
+const LENSES = [
+  ["composite", "Composite"],
+  ["momentum", "Momentum"],
+  ["trend", "Trend"],
+  ["growth", "Growth"],
+  ["quality", "Quality"],
+  ["valuation", "Valuation"],
+  ["street", "Street"],
+];
+const PILLAR_ORDER = ["momentum", "trend", "growth", "quality", "valuation", "street"];
+const openKeys = new Set();
+let lens = localStorage.getItem("meridian-lens") || "composite";
+if (!LENSES.some(([id]) => id === lens)) lens = "composite";
+let group = localStorage.getItem("meridian-group") || "pharma";
+if (group !== "pharma" && group !== "ai") group = "pharma";
+let latest = null;
+let polling = null;
+
+const statusEl = document.getElementById("status");
+const boardsEl = document.getElementById("boards");
+const bannerEl = document.getElementById("banner");
+const progressEl = document.getElementById("progress");
+const progressBar = document.getElementById("progress-bar");
+const refreshBtn = document.getElementById("refresh");
+const lensesEl = document.getElementById("lenses");
+const datelineEl = document.getElementById("dateline");
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[ch]));
+}
+
+function ordinal(n) {
+  const value = Math.round(n);
+  const tens = value % 100;
+  const ones = value % 10;
+  if (ones === 1 && tens !== 11) return value + "st";
+  if (ones === 2 && tens !== 12) return value + "nd";
+  if (ones === 3 && tens !== 13) return value + "rd";
+  return value + "th";
+}
+
+const UNSIGNED_PCT = new Set(["gross_margin", "operating_margin", "profit_margin", "roe", "dividend_yield"]);
+
+function niceName(name) {
+  return String(name || "").replace(/\s+Common Shares.*$/i, "").replace(/\s+Common Stock.*$/i, "");
+}
+
+function fmt(value, format, key) {
+  if (value == null || Number.isNaN(Number(value))) return "—";
+  const number = Number(value);
+  if (format === "pct") {
+    const sign = number > 0 && !UNSIGNED_PCT.has(key) ? "+" : "";
+    return sign + (number * 100).toFixed(1) + "%";
+  }
+  if (format === "share") return Math.round(number * 100) + "%";
+  if (format === "multiple") return number.toFixed(1) + "×";
+  if (format === "num") return number.toFixed(2);
+  if (format === "int") return Math.round(number).toLocaleString();
+  if (format === "yesno") return number >= 50 ? "Yes" : "No";
+  return String(value);
+}
+
+function money(value) {
+  if (value == null) return "—";
+  return "$" + Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function compact(value) {
+  if (value == null) return "";
+  const abs = Math.abs(value);
+  if (abs >= 1e12) return "$" + (value / 1e12).toFixed(2) + "T";
+  if (abs >= 1e9) return "$" + (value / 1e9).toFixed(1) + "B";
+  if (abs >= 1e6) return "$" + (value / 1e6).toFixed(0) + "M";
+  return "$" + Math.round(value).toLocaleString();
+}
+
+function when(iso, withWeekday) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  if (withWeekday) {
+    return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  }
+  return date.toLocaleString(undefined, {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  });
+}
+
+function clock(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+}
+
+function marketLabel(state) {
+  if (state === "REGULAR") return "Market open";
+  if (state === "PRE") return "Premarket";
+  if (state === "POST" || state === "POSTPOST") return "After hours";
+  if (state === "CLOSED") return "Market closed";
+  return "";
+}
+
+function lensValue(stock) {
+  if (lens === "composite") return stock.score;
+  return stock.pillars ? stock.pillars[lens] : null;
+}
+
+function ranked(stocks) {
+  return stocks.slice().sort((a, b) => {
+    const aReady = lens === "composite" ? a.composite_ok : lensValue(a) != null;
+    const bReady = lens === "composite" ? b.composite_ok : lensValue(b) != null;
+    if (aReady !== bReady) return aReady ? -1 : 1;
+    const av = lensValue(a);
+    const bv = lensValue(b);
+    if (av == null && bv == null) return a.symbol.localeCompare(b.symbol);
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    return bv - av;
+  });
+}
+
+function spark(values) {
+  if (!values || values.length < 2) return "";
+  const w = 120;
+  const h = 36;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const coords = values.map((value, index) => {
+    const x = (index / (values.length - 1)) * w;
+    const y = h - ((value - min) / span) * (h - 4) - 2;
+    return [x, y];
+  });
+  const line = coords.map((pair, index) => `${index ? "L" : "M"}${pair[0].toFixed(1)},${pair[1].toFixed(1)}`).join(" ");
+  const tone = values[values.length - 1] >= values[0] ? "up" : "down";
+  const close = `${line} L${w},${h} L0,${h} Z`;
+  return `<svg class="sparkline" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="spark-fill ${tone}" d="${close}"></path><path class="spark-line ${tone}" d="${line}"></path></svg>`;
+}
+
+function pillarMeters(stock) {
+  const meta = (latest && latest.pillars) || [];
+  return `<div class="pillars">${PILLAR_ORDER.map((id) => {
+    const info = meta.find((item) => item.id === id);
+    const value = stock.pillars ? stock.pillars[id] : null;
+    const width = value == null ? 0 : Math.max(0, Math.min(100, value));
+    return `<div><div class="pillar-label"><span>${esc(info ? info.label : id)}</span><span>${value == null ? "—" : Math.round(value)}</span></div><div class="track"><i style="width:${width}%"></i></div></div>`;
+  }).join("")}</div>`;
+}
+
+function metricRow(stock, field) {
+  const value = stock.indicators ? stock.indicators[field.key] : null;
+  const score = stock.scores ? stock.scores[field.key] : null;
+  let shown = fmt(value, field.format, field.key);
+  if (field.key === "recommendation_mean" && stock.recommendation_key && value != null) {
+    shown = `${Number(value).toFixed(2)} · ${esc(stock.recommendation_key).replaceAll("_", " ")}`;
+  }
+  const bar = score == null ? "" : `<div class="track"><i style="width:${Math.max(0, Math.min(100, score))}%"></i></div>`;
+  const subParts = [];
+  if (score != null) subParts.push(`${ordinal(score)} percentile`);
+  if (field.hint) subParts.push(esc(field.hint));
+  const sub = subParts.length ? `<div class="metric-sub"><span>${subParts.join(" · ")}</span></div>` : "";
+  return `<div class="metric"><div class="metric-top"><span>${esc(field.label)}</span><b>${shown}</b></div>${bar}${sub}</div>`;
+}
+
+function detail(stock) {
+  const fields = (latest && latest.fields) || [];
+  const context = (latest && latest.context_fields) || [];
+  const groups = PILLAR_ORDER.map((id) => {
+    const info = (latest.pillars || []).find((item) => item.id === id);
+    const rows = fields.filter((field) => field.pillar === id).map((field) => metricRow(stock, field)).join("");
+    const pillarScore = stock.pillars && stock.pillars[id] != null ? Math.round(stock.pillars[id]) : "—";
+    return `<section><h4><span>${esc(info ? info.label : id)}</span><span>${pillarScore}</span></h4>${rows}</section>`;
+  }).join("");
+  const contextRows = context.map((field) => metricRow(stock, field)).join("");
+  const range = stock.week_low && stock.week_high
+    ? `<div class="metric"><div class="metric-top"><span>52-week range</span><b>${money(stock.week_low)} – ${money(stock.week_high)}</b></div></div>`
+    : "";
+  return `<div class="detail-grid">${groups}<section><h4><span>Context</span><span></span></h4>${contextRows}${range}<p class="metric-sub">${esc(stock.blurb || "")}</p></section></div>`;
+}
+
+function entry(stock, rank, universeId) {
+  const key = universeId + ":" + stock.symbol;
+  const expanded = openKeys.has(key);
+  const ready = lens === "composite" ? stock.composite_ok : lensValue(stock) != null;
+  const primary = ready ? lensValue(stock) : null;
+  const lensName = (LENSES.find(([id]) => id === lens) || ["", "Score"])[1];
+  const changeClass = stock.change == null ? "" : stock.change >= 0 ? "up" : "down";
+  const extra = lens !== "composite" && stock.score != null
+    ? `<span class="score-s">Composite ${Math.round(stock.score)}</span>`
+    : "";
+  const partial = stock.coverage != null && stock.coverage < 0.7
+    ? `<span class="sub">Partial data · ${Math.round(stock.coverage * 100)}% of indicators</span>`
+    : `<span class="sub">${esc(stock.industry || "")}</span>`;
+  return `<article class="entry${rank === 1 ? " lead" : ""}">
+    <button class="row" type="button" aria-expanded="${expanded ? "true" : "false"}" data-key="${esc(key)}">
+      <div class="row-main">
+        <span class="rank">${String(rank).padStart(2, "0")}</span>
+        <span class="id"><span class="who"><span class="ticker">${esc(stock.symbol)}</span><span class="name">${esc(niceName(stock.name))}</span></span>${partial}</span>
+        <span class="quote"><span class="px">${money(stock.price)}</span><span class="chg ${changeClass}">${fmt(stock.change, "pct")}</span><span class="cap">${compact(stock.market_cap)}</span></span>
+        <span class="spark">${spark(stock.spark)}</span>
+        <span class="score"><span class="score-n">${primary == null ? "—" : Math.round(primary)}</span><span class="score-l">${esc(lensName)}</span>${extra}</span>
+      </div>
+      ${pillarMeters(stock)}
+      ${rank === 1 ? `<p class="blurb">${esc(stock.blurb || "")}</p>` : ""}
+    </button>
+    <div class="detail"${expanded ? "" : " hidden"}>${detail(stock)}</div>
+  </article>`;
+}
+
+function board(universe) {
+  const order = ranked(universe.stocks || []);
+  const rows = order.length
+    ? order.map((stock, index) => entry(stock, index + 1, universe.id)).join("")
+    : `<p class="misses">No names have enough data for this lens yet.</p>`;
+  const failed = (universe.failed || []).length
+    ? `<p class="misses">No quote: ${(universe.failed || []).map((item) => esc(item.symbol)).join(", ")}</p>`
+    : "";
+  const lensName = (LENSES.find(([id]) => id === lens) || [, "composite"])[1].toLowerCase();
+  const listed = (universe.symbols || []).length;
+  return `<section class="board" data-u="${esc(universe.id)}">
+    <div class="board-h">
+      <div>
+        <p class="kicker">Ranked by ${esc(lensName)}</p>
+        <h2>${esc(universe.title)}</h2>
+      </div>
+      <p class="board-note">${order.length} of ${listed} names. ${esc(universe.blurb || "")}</p>
+    </div>
+    ${rows}
+    ${failed}
+  </section>`;
+}
+
+function skeleton() {
+  const ghost = `<div class="ghost">${"<div class='bar'></div>".repeat(6)}</div>`;
+  const title = group === "ai" ? "AI Tech" : "Pharma";
+  boardsEl.innerHTML = `<section class="board" data-u="${group}"><p class="kicker">Ranked</p><h2>${title}</h2>${ghost}</section>`;
+}
+
+function syncGroups() {
+  document.querySelectorAll("#group-toggle button").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.group === group ? "true" : "false");
+  });
+}
+
+function renderLenses() {
+  const existing = lensesEl.querySelectorAll("button");
+  if (existing.length) {
+    existing.forEach((button) => button.setAttribute("aria-pressed", button.dataset.lens === lens ? "true" : "false"));
+    return;
+  }
+  lensesEl.insertAdjacentHTML("beforeend", LENSES.map(([id, label]) =>
+    `<button type="button" data-lens="${id}" aria-pressed="${id === lens ? "true" : "false"}">${label}</button>`
+  ).join(""));
+}
+
+function renderUniverses(payload) {
+  const root = document.getElementById("universes");
+  root.innerHTML = Object.values(payload.universes).map((universe) =>
+    `<p><b style="color:var(--muted)">${esc(universe.title)} universe.</b> ${universe.symbols.map(esc).join(" · ")}</p>`
+  ).join("");
+}
+
+function render(payload) {
+  latest = payload;
+  datelineEl.textContent = when(payload.generated_at, true);
+  const universes = payload.universes || {};
+  if (!universes[group]) group = universes.pharma ? "pharma" : Object.keys(universes)[0];
+  syncGroups();
+  boardsEl.innerHTML = universes[group] ? board(universes[group]) : "";
+  renderUniverses(payload);
+  const state = marketLabel(payload.market_state);
+  const quote = clock(payload.quote_as_of);
+  statusEl.textContent = [state, quote].filter(Boolean).join(" · ");
+}
+
+function setLoading(data) {
+  const total = data.total || 0;
+  const progress = data.progress || 0;
+  refreshBtn.disabled = true;
+  progressEl.hidden = false;
+  progressBar.style.width = total ? `${Math.round((progress / total) * 100)}%` : "8%";
+  const noun = data.message ? ` · ${data.message}` : "";
+  if (data.payload) {
+    statusEl.textContent = `Updating ${progress} of ${total}${noun}`;
+  } else {
+    statusEl.textContent = total ? `Scoring ${progress} of ${total}${noun}` : "Scoring the universes…";
+    if (!boardsEl.querySelector(".entry")) skeleton();
+  }
+}
+
+function apply(data) {
+  if (data.error) {
+    bannerEl.hidden = false;
+    bannerEl.textContent = data.error;
+  } else {
+    bannerEl.hidden = true;
+  }
+  if (data.status === "loading") {
+    setLoading(data);
+    if (data.payload) render(data.payload);
+    return;
+  }
+  refreshBtn.disabled = false;
+  progressEl.hidden = true;
+  if (data.payload) {
+    render(data.payload);
+    return;
+  }
+  if (data.status === "error") {
+    statusEl.textContent = "No board yet";
+    boardsEl.innerHTML = "";
+  }
+}
+
+const local = location.port === "4173";
+
+async function tick() {
+  try {
+    const response = await fetch(local ? "/api/board" : "board.json", { cache: "no-store" });
+    if (!response.ok) throw new Error(String(response.status));
+    const data = await response.json();
+    apply(data);
+    if (data.status !== "loading" && polling) {
+      clearInterval(polling);
+      polling = null;
+    }
+  } catch (error) {
+    statusEl.textContent = local ? "The monitor is not responding" : "The board could not load";
+    bannerEl.hidden = false;
+    bannerEl.textContent = local ? "Could not reach the local server." : "Reload the page in a minute.";
+  }
+}
+
+function watch() {
+  if (polling) return;
+  polling = setInterval(tick, 800);
+  tick();
+}
+
+async function refresh() {
+  refreshBtn.disabled = true;
+  await fetch("/api/refresh", { method: "POST" });
+  watch();
+}
+
+document.getElementById("group-toggle").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-group]");
+  if (!button) return;
+  group = button.dataset.group;
+  localStorage.setItem("meridian-group", group);
+  syncGroups();
+  if (latest) render(latest);
+});
+
+lensesEl.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-lens]");
+  if (!button) return;
+  lens = button.dataset.lens;
+  localStorage.setItem("meridian-lens", lens);
+  renderLenses();
+  if (latest) render(latest);
+});
+
+boardsEl.addEventListener("click", (event) => {
+  const button = event.target.closest(".row");
+  if (!button) return;
+  const key = button.dataset.key;
+  const detailEl = button.parentElement.querySelector(".detail");
+  const willOpen = detailEl.hasAttribute("hidden");
+  if (willOpen) openKeys.add(key);
+  else openKeys.delete(key);
+  detailEl.toggleAttribute("hidden", !willOpen);
+  button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+});
+
+if (local) refreshBtn.addEventListener("click", refresh);
+else refreshBtn.hidden = true;
+document.getElementById("method-jump").addEventListener("click", () => {
+  document.getElementById("method").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+if (local) {
+  setInterval(() => {
+    if (document.hidden || !latest || !latest.generated_at) return;
+    const age = Date.now() - new Date(latest.generated_at).getTime();
+    if (age > 10 * 60 * 1000 && !refreshBtn.disabled) refresh();
+  }, 30000);
+}
+
+syncGroups();
+renderLenses();
+skeleton();
+watch();
+</script>
+</body>
+</html>
